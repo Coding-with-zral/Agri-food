@@ -13,7 +13,7 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { auth, getDb, handleFirestoreError, OperationType } from './firebase';
 import type {
   AreaUnit,
   DiagnosisResult,
@@ -158,10 +158,10 @@ export function createLocalScanRecord(
 }
 
 export async function ensureUserProfile(preferredLanguage: SupportedLanguage): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
 
-  const userRef = doc(db, 'users', user.uid);
+  const userRef = doc(getDb(), 'users', user.uid);
   const path = `users/${user.uid}`;
 
   try {
@@ -184,10 +184,10 @@ export async function ensureUserProfile(preferredLanguage: SupportedLanguage): P
 }
 
 export async function updateUserPreferredLanguage(preferredLanguage: SupportedLanguage): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
 
-  const userRef = doc(db, 'users', user.uid);
+  const userRef = doc(getDb(), 'users', user.uid);
   const path = `users/${user.uid}`;
   const safeLang = VALID_LANGS.has(preferredLanguage) ? preferredLanguage : 'en';
 
@@ -216,7 +216,7 @@ export async function fetchCloudScans(uid: string): Promise<SavedScan[]> {
   const colPath = 'scans';
   try {
     const q = query(
-      collection(db, colPath),
+      collection(getDb(), colPath),
       where('ownerId', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(50)
@@ -257,7 +257,7 @@ export async function saveCloudScan(
   fieldName = '',
   fieldNote = ''
 ): Promise<SavedScan> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) {
     throw new Error('Please sign in with a verified Google account to sync scans to the cloud.');
   }
@@ -287,7 +287,7 @@ export async function saveCloudScan(
   };
 
   try {
-    await setDoc(doc(db, 'scans', scanId), payload);
+    await setDoc(doc(getDb(), 'scans', scanId), payload);
     const now = Date.now();
     return {
       ...diagnosis,
@@ -322,11 +322,11 @@ export async function updateCloudScanNotes(
   fieldName: string,
   fieldNote: string
 ): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const scanPath = `scans/${scanId}`;
   try {
-    await updateDoc(doc(db, 'scans', scanId), {
+    await updateDoc(doc(getDb(), 'scans', scanId), {
       fieldName: sanitizeStr(fieldName, 80, ''),
       fieldNote: sanitizeStr(fieldNote, 500, ''),
       updatedAt: serverTimestamp(),
@@ -337,11 +337,11 @@ export async function updateCloudScanNotes(
 }
 
 export async function deleteCloudScan(scanId: string): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const scanPath = `scans/${scanId}`;
   try {
-    await deleteDoc(doc(db, 'scans', scanId));
+    await deleteDoc(doc(getDb(), 'scans', scanId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, scanPath);
   }
@@ -400,7 +400,7 @@ export async function fetchCloudFeedback(uid: string): Promise<import('../types'
   const colPath = 'feedback';
   try {
     const q = query(
-      collection(db, colPath),
+      collection(getDb(), colPath),
       where('ownerId', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(50)
@@ -436,7 +436,7 @@ export async function saveCloudFeedback(input: {
   growthStage: string;
   symptomNote: string;
 }): Promise<import('../types').FeedbackRecord> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) {
     throw new Error('Please sign in with a verified Google account to sync feedback to the cloud.');
   }
@@ -456,7 +456,7 @@ export async function saveCloudFeedback(input: {
   };
 
   try {
-    await setDoc(doc(db, 'feedback', feedbackId), payload);
+    await setDoc(doc(getDb(), 'feedback', feedbackId), payload);
     return {
       ...payload,
       id: feedbackId,
@@ -470,11 +470,11 @@ export async function saveCloudFeedback(input: {
 }
 
 export async function deleteCloudFeedback(feedbackId: string): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const docPath = `feedback/${feedbackId}`;
   try {
-    await deleteDoc(doc(db, 'feedback', feedbackId));
+    await deleteDoc(doc(getDb(), 'feedback', feedbackId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, docPath);
   }
@@ -551,7 +551,7 @@ export async function fetchCloudPlots(uid: string): Promise<FarmPlot[]> {
   const colPath = 'plots';
   try {
     const q = query(
-      collection(db, colPath),
+      collection(getDb(), colPath),
       where('ownerId', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(50)
@@ -587,7 +587,7 @@ export async function saveCloudPlot(input: {
   plantingDate: string;
   notes: string;
 }): Promise<FarmPlot> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) {
     throw new Error('Please sign in with a verified Google account to sync plots to the cloud.');
   }
@@ -607,7 +607,7 @@ export async function saveCloudPlot(input: {
   };
 
   try {
-    await setDoc(doc(db, 'plots', plotId), payload);
+    await setDoc(doc(getDb(), 'plots', plotId), payload);
     const now = Date.now();
     return {
       id: plotId,
@@ -638,11 +638,11 @@ export async function updateCloudPlot(
     notes: string;
   }
 ): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const docPath = `plots/${plotId}`;
   try {
-    await updateDoc(doc(db, 'plots', plotId), {
+    await updateDoc(doc(getDb(), 'plots', plotId), {
       name: sanitizeStr(input.name, 80, 'Unnamed Plot'),
       crop: sanitizeStr(input.crop, 80, 'Crop'),
       areaSize: Number.isFinite(input.areaSize) && input.areaSize >= 0 ? Math.min(100000, input.areaSize) : 0,
@@ -657,11 +657,11 @@ export async function updateCloudPlot(
 }
 
 export async function deleteCloudPlot(plotId: string): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const docPath = `plots/${plotId}`;
   try {
-    await deleteDoc(doc(db, 'plots', plotId));
+    await deleteDoc(doc(getDb(), 'plots', plotId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, docPath);
   }
@@ -719,7 +719,7 @@ export async function fetchCloudTasks(uid: string): Promise<TreatmentTask[]> {
   const colPath = 'tasks';
   try {
     const q = query(
-      collection(db, colPath),
+      collection(getDb(), colPath),
       where('ownerId', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(100)
@@ -757,7 +757,7 @@ export async function saveCloudTask(input: {
   status?: 'pending' | 'done';
   notes: string;
 }): Promise<TreatmentTask> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) {
     throw new Error('Please sign in with a verified Google account to sync tasks to the cloud.');
   }
@@ -778,7 +778,7 @@ export async function saveCloudTask(input: {
   };
 
   try {
-    await setDoc(doc(db, 'tasks', taskId), payload);
+    await setDoc(doc(getDb(), 'tasks', taskId), payload);
     const now = Date.now();
     return {
       id: taskId,
@@ -803,11 +803,11 @@ export async function updateCloudTaskStatus(
   taskId: string,
   status: 'pending' | 'done'
 ): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const docPath = `tasks/${taskId}`;
   try {
-    await updateDoc(doc(db, 'tasks', taskId), {
+    await updateDoc(doc(getDb(), 'tasks', taskId), {
       status,
       updatedAt: serverTimestamp(),
     });
@@ -817,11 +817,11 @@ export async function updateCloudTaskStatus(
 }
 
 export async function deleteCloudTask(taskId: string): Promise<void> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return;
   const docPath = `tasks/${taskId}`;
   try {
-    await deleteDoc(doc(db, 'tasks', taskId));
+    await deleteDoc(doc(getDb(), 'tasks', taskId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, docPath);
   }

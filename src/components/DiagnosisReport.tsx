@@ -1,3 +1,4 @@
+import { LOCAL_PREVIEW } from '../lib/preview';
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -307,6 +308,7 @@ export default function DiagnosisReport({
     setChatLoading(true);
 
     try {
+      if (LOCAL_PREVIEW) throw new Error('Live agronomy chat is disabled in this preview.');
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

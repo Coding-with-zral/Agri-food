@@ -1,3 +1,4 @@
+import { LOCAL_PREVIEW } from '../lib/preview';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -63,6 +64,7 @@ export default function FieldUtilities() {
   }, [area, areaUnit, waterPerHectare, tankCapacity, dosePerTank]);
 
   const fetchWeather = async (lat: number, lon: number, label: string) => {
+    if (LOCAL_PREVIEW) { setWeatherError("Live weather is disabled in this preview."); return; }
     setWeatherLoading(true);
     setWeatherError(null);
     try {
@@ -84,6 +86,7 @@ export default function FieldUtilities() {
   };
 
   const handleUseLocation = () => {
+    if (LOCAL_PREVIEW) { setWeatherError("Live weather and location access are disabled in this preview."); return; }
     if (!navigator.geolocation) {
       setWeatherError('Geolocation is not supported in this browser. Pick a region instead.');
       return;
@@ -223,7 +226,7 @@ export default function FieldUtilities() {
           <h2 className="text-lg font-bold text-[var(--ink)]">Weather Disease Risk Outlook</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--ink-muted)]">
-          3-day forecast risk indicators from Open-Meteo based on humidity, rainfall, and temperature.
+          {LOCAL_PREVIEW ? "Live forecasts and location access are disabled in this preview." : "3-day forecast risk indicators from Open-Meteo based on humidity, rainfall, and temperature."}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -242,7 +245,7 @@ export default function FieldUtilities() {
 
           <button
             type="button"
-            disabled={weatherLoading}
+            disabled={LOCAL_PREVIEW || weatherLoading}
             onClick={() => {
               const found = PRESET_REGIONS.find((r) => r.id === regionId) ?? PRESET_REGIONS[0];
               void fetchWeather(found.lat, found.lon, found.label);
@@ -255,7 +258,7 @@ export default function FieldUtilities() {
 
           <button
             type="button"
-            disabled={weatherLoading}
+            disabled={LOCAL_PREVIEW || weatherLoading}
             onClick={handleUseLocation}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-60 whitespace-nowrap shrink-0"
           >

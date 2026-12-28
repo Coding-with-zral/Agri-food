@@ -1,3 +1,4 @@
+import { LOCAL_PREVIEW } from '../lib/preview';
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Upload, RotateCcw, Plus, X } from 'lucide-react';
 import heroFarmImg from '../assets/images/cropmind_hero_leaves_1798447314492.jpg';
@@ -208,6 +209,7 @@ export default function ScannerView({
   };
 
   const analyzeImage = async (overrideMode?: DetectionEngine) => {
+    if (LOCAL_PREVIEW) { setError("Photo diagnosis is not available in this preview. Explore the crop library instead."); return; }
     if (attachedPhotos.length === 0) {
       setError('Please choose at least one crop leaf photo first.');
       return;
@@ -425,12 +427,17 @@ export default function ScannerView({
 
           {!hasGeminiKey && engine === 'gemini' && (
             <p className="mb-4 rounded-lg border border-[var(--border)] bg-[var(--amber-soft)] px-3.5 py-2 text-xs text-[var(--amber)]">
-              Live Gemini Vision requires a configured <code>GEMINI_API_KEY</code> in Settings &gt; Secrets. You can also test immediately using Offline Reference mode.
+              Live Gemini Vision requires a configured server. Reference examples are educational and are not a diagnosis.
             </p>
           )}
 
           {/* Camera Feed or Multi-Photo Slots / Dropzone */}
-          {cameraOpen ? (
+          {LOCAL_PREVIEW ? (
+            <div role="note" className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-10 text-center">
+              <p className="text-lg font-semibold text-[var(--ink)]">Photo diagnosis is disabled in this preview</p>
+              <p className="mt-2 text-sm text-[var(--ink-muted)]">Use the crop reference library for educational examples. No photo is uploaded or classified. Consult an agronomist before treating crops.</p>
+            </div>
+          ) : cameraOpen ? (
             <div className="space-y-4">
               <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-black">
                 <video

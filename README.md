@@ -1,1 +1,4 @@
-# Agri-food
+# Agri-food / CropMind AI
+
+## Safe public preview
+The root web app is a Vite demo. Run `npm ci && npm run lint && npm run build` and serve `dist/`. Vercel: framework Vite, root directory `./`, build `npm run build`, install `npm ci`, output `dist`, Node 22+. No secrets, backend service, cloud signup, API calls, photos, weather, or paid resources are required. Crop reference information and browser-local planning can be explored using fictional data. This preview does not diagnose photos; the existing server reference mode picks an example from a file hash and must not be represented as AI inference. The full backend remains for development, pending authenticated requests, verified image inference, security/privacy review, and quota controls. The nested Expo/Python app is not deployed by this root Vercel configuration.

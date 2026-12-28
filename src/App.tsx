@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import type { ActionPlanTaskDraft } from './components/DiagnosisReport';
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
+import { LOCAL_PREVIEW } from './lib/preview';
 import {
   clearLocalScans,
   createLocalFeedbackRecord,
@@ -71,10 +72,10 @@ export default function App() {
   const [route, setRoute] = useState<ActiveRoute>('scan');
   const [uiLang, setUiLang] = useState<UILanguage>(() => getSavedUILang());
   const [outputLang, setOutputLang] = useState<SupportedLanguage>(() => getSavedUILang());
-  const [engine, setEngine] = useState<DetectionEngine>('gemini');
-  const [storagePref, setStoragePref] = useState<StoragePreference>(() => getSavedStoragePref());
+  const [engine, setEngine] = useState<DetectionEngine>(LOCAL_PREVIEW ? 'reference' : 'gemini');
+  const [storagePref, setStoragePref] = useState<StoragePreference>(() => LOCAL_PREVIEW && getSavedStoragePref() === 'cloud' ? 'local' : getSavedStoragePref());
   const [theme, setTheme] = useState<ThemeMode>(() => getSavedTheme());
-  const [hasGeminiKey, setHasGeminiKey] = useState(true);
+  const [hasGeminiKey, setHasGeminiKey] = useState(!LOCAL_PREVIEW);
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -103,6 +104,7 @@ export default function App() {
 
   // Check server health & whether GEMINI_API_KEY is available
   useEffect(() => {
+    if (LOCAL_PREVIEW) return;
     let active = true;
     fetch('/api/health')
       .then((res) => res.json())
@@ -124,6 +126,7 @@ export default function App() {
 
   // Auth listener
   useEffect(() => {
+    if (!auth) { setAuthReady(true); return; }
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -234,6 +237,7 @@ export default function App() {
   };
 
   const handleAuthAction = async () => {
+    if (LOCAL_PREVIEW) return;
     setAuthError(null);
     try {
       if (user) {
@@ -495,10 +499,11 @@ export default function App() {
 
             <button
               type="button"
+              disabled={LOCAL_PREVIEW}
               onClick={() => void handleAuthAction()}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors whitespace-nowrap shrink-0"
             >
-              {user ? strings.signOut : strings.signIn}
+              {LOCAL_PREVIEW ? "Local preview" : user ? strings.signOut : strings.signIn}
             </button>
           </div>
 
@@ -521,6 +526,7 @@ export default function App() {
           </nav>
         </header>
 
+        {LOCAL_PREVIEW && <p role="note" className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900">Preview only • Explore the crop library and local field planning. Live diagnosis, photos, cloud sign-in and weather are disabled. Use fictional data, not real farm records.</p>}
         <OfflineIndicator />
 
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 md:px-6">
