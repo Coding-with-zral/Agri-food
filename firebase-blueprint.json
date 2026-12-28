@@ -1,0 +1,289 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences and profile metadata without email PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown in account header."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "sw", "es", "fr", "hi"],
+          "description": "Preferred UI and diagnosis language code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "CropScan": {
+      "title": "CropScan",
+      "description": "Saved crop leaf diagnosis record without raw base64 image payloads.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "crop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Identified crop species."
+        },
+        "disease": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Identified disease name or healthy status."
+        },
+        "scientificName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Pathogen scientific name if applicable."
+        },
+        "isHealthy": {
+          "type": "boolean",
+          "description": "Whether the scanned leaf appears healthy."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["none", "low", "moderate", "high", "critical"],
+          "description": "Estimated disease severity."
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence percentage between 0 and 100."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Short diagnostic summary of visible symptoms."
+        },
+        "advice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Immediate primary recommendation."
+        },
+        "organicTreatment": {
+          "type": "array",
+          "description": "Bounded list of up to 10 organic treatment steps."
+        },
+        "chemicalTreatment": {
+          "type": "array",
+          "description": "Bounded list of up to 10 chemical treatment steps."
+        },
+        "preventionTips": {
+          "type": "array",
+          "description": "Bounded list of up to 10 prevention tips."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "sw", "es", "fr", "hi"],
+          "description": "Language code of the diagnosis output."
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["gemini", "reference"],
+          "description": "Whether diagnosis used Gemini vision or PlantVillage reference matching."
+        },
+        "fieldName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional user plot or field name."
+        },
+        "fieldNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional farmer note for follow-up tracking."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "crop",
+        "disease",
+        "scientificName",
+        "isHealthy",
+        "severity",
+        "confidence",
+        "summary",
+        "advice",
+        "organicTreatment",
+        "chemicalTreatment",
+        "preventionTips",
+        "language",
+        "engine",
+        "fieldName",
+        "fieldNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeedbackRecord": {
+      "title": "FeedbackRecord",
+      "description": "Farmer-confirmed diagnosis feedback used as few-shot field calibration context.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "predictedCrop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Crop originally predicted."
+        },
+        "predictedDisease": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Disease originally predicted."
+        },
+        "confirmedCrop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Farmer-confirmed crop name."
+        },
+        "confirmedDisease": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Farmer-confirmed disease or healthy status."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["accurate", "corrected"],
+          "description": "Whether the original prediction was accurate or corrected."
+        },
+        "growthStage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Optional crop growth stage."
+        },
+        "symptomNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Optional farmer note describing visible clues or local context."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "predictedCrop",
+        "predictedDisease",
+        "confirmedCrop",
+        "confirmedDisease",
+        "verdict",
+        "growthStage",
+        "symptomNote",
+        "createdAt"
+      ]
+    },
+    "FarmPlot": {
+      "title": "FarmPlot",
+      "description": "Named farm plot or field tracked over time.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "crop": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "areaSize": { "type": "number" },
+        "areaUnit": { "type": "string", "enum": ["acres", "hectares", "sqm"] },
+        "plantingDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "crop", "areaSize", "areaUnit", "plantingDate", "notes", "createdAt", "updatedAt"]
+    },
+    "TreatmentTask": {
+      "title": "TreatmentTask",
+      "description": "Dated spray, pruning, or re-scouting action item linked to a scan or plot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plotName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "disease": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["organic", "chemical", "scouting", "pruning"] },
+        "dueDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["pending", "done"] },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plotName", "disease", "title", "category", "dueDate", "status", "notes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user preferences keyed by Firebase Auth UID. No public reads or list access."
+    },
+    "/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/CropScan" },
+      "description": "Private crop leaf diagnosis records scoped strictly to ownerId == request.auth.uid."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackRecord" },
+      "description": "Private farmer-verified diagnosis feedback scoped strictly to ownerId == request.auth.uid."
+    },
+    "/plots/{plotId}": {
+      "schema": { "$ref": "#/entities/FarmPlot" },
+      "description": "Private named farm plots scoped strictly to ownerId == request.auth.uid."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TreatmentTask" },
+      "description": "Private treatment and spray schedule tasks scoped strictly to ownerId == request.auth.uid."
+    }
+  }
+}

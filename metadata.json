@@ -1,0 +1,6 @@
+{
+  "name": "CropMind AI",
+  "description": "Instant crop disease detection and treatment recommendations.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,457 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Primitive Helpers
+    // =========================================================================
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'sw', 'es', 'fr', 'hi'];
+    }
+
+    function isValidStringList(items) {
+      return items is list
+        && items.size() <= 10
+        && (items.size() == 0 || (items[0] is string && items[0].size() <= 300));
+    }
+
+    // =========================================================================
+    // Validation Blueprints (No existing()/diff() inside helpers)
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'preferredLanguage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'preferredLanguage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && isValidLanguage(data.preferredLanguage)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCropScan(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'crop',
+          'disease',
+          'scientificName',
+          'isHealthy',
+          'severity',
+          'confidence',
+          'summary',
+          'advice',
+          'organicTreatment',
+          'chemicalTreatment',
+          'preventionTips',
+          'language',
+          'engine',
+          'fieldName',
+          'fieldNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'crop',
+          'disease',
+          'scientificName',
+          'isHealthy',
+          'severity',
+          'confidence',
+          'summary',
+          'advice',
+          'organicTreatment',
+          'chemicalTreatment',
+          'preventionTips',
+          'language',
+          'engine',
+          'fieldName',
+          'fieldNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.crop is string
+        && data.crop.size() >= 1
+        && data.crop.size() <= 80
+        && data.disease is string
+        && data.disease.size() >= 1
+        && data.disease.size() <= 160
+        && data.scientificName is string
+        && data.scientificName.size() <= 160
+        && data.isHealthy is bool
+        && data.severity is string
+        && data.severity in ['none', 'low', 'moderate', 'high', 'critical']
+        && (data.confidence is int || data.confidence is float)
+        && data.confidence >= 0
+        && data.confidence <= 100
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 1200
+        && data.advice is string
+        && data.advice.size() >= 1
+        && data.advice.size() <= 1200
+        && isValidStringList(data.organicTreatment)
+        && isValidStringList(data.chemicalTreatment)
+        && isValidStringList(data.preventionTips)
+        && isValidLanguage(data.language)
+        && data.engine is string
+        && data.engine in ['gemini', 'reference']
+        && data.fieldName is string
+        && data.fieldName.size() <= 80
+        && data.fieldNote is string
+        && data.fieldNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection: /users/{userId}
+    // Private user preferences (no email PII stored)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUserProfile(incoming())
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'preferredLanguage',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // =========================================================================
+    // Collection: /scans/{scanId}
+    // Private crop scan history strictly scoped to ownerId
+    // =========================================================================
+    match /scans/{scanId} {
+      allow get: if isValidId(scanId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(scanId)
+        && isVerified()
+        && isValidCropScan(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidCropScan(incoming())
+        && isValidId(scanId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fieldName',
+          'fieldNote',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(scanId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Validation Blueprint & Collection: /feedback/{feedbackId}
+    // Immutable farmer-confirmed diagnosis feedback for field calibration
+    // =========================================================================
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'predictedCrop',
+          'predictedDisease',
+          'confirmedCrop',
+          'confirmedDisease',
+          'verdict',
+          'growthStage',
+          'symptomNote',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'predictedCrop',
+          'predictedDisease',
+          'confirmedCrop',
+          'confirmedDisease',
+          'verdict',
+          'growthStage',
+          'symptomNote',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.predictedCrop is string
+        && data.predictedCrop.size() >= 1
+        && data.predictedCrop.size() <= 80
+        && data.predictedDisease is string
+        && data.predictedDisease.size() >= 1
+        && data.predictedDisease.size() <= 160
+        && data.confirmedCrop is string
+        && data.confirmedCrop.size() >= 1
+        && data.confirmedCrop.size() <= 80
+        && data.confirmedDisease is string
+        && data.confirmedDisease.size() >= 1
+        && data.confirmedDisease.size() <= 160
+        && data.verdict is string
+        && data.verdict in ['accurate', 'corrected']
+        && data.growthStage is string
+        && data.growthStage.size() <= 40
+        && data.symptomNote is string
+        && data.symptomNote.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(feedbackId)
+        && isVerified()
+        && isValidFeedback(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isValidId(feedbackId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Validation Blueprint & Collection: /plots/{plotId}
+    // =========================================================================
+    function isValidFarmPlot(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'crop',
+          'areaSize',
+          'areaUnit',
+          'plantingDate',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'crop',
+          'areaSize',
+          'areaUnit',
+          'plantingDate',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.crop is string
+        && data.crop.size() >= 1
+        && data.crop.size() <= 80
+        && (data.areaSize is int || data.areaSize is float)
+        && data.areaSize >= 0
+        && data.areaSize <= 100000
+        && data.areaUnit is string
+        && data.areaUnit in ['acres', 'hectares', 'sqm']
+        && data.plantingDate is string
+        && data.plantingDate.size() <= 20
+        && data.notes is string
+        && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /plots/{plotId} {
+      allow get: if isValidId(plotId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(plotId)
+        && isVerified()
+        && isValidFarmPlot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidFarmPlot(incoming())
+        && isValidId(plotId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'crop',
+          'areaSize',
+          'areaUnit',
+          'plantingDate',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(plotId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Validation Blueprint & Collection: /tasks/{taskId}
+    // =========================================================================
+    function isValidTreatmentTask(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'plotName',
+          'disease',
+          'title',
+          'category',
+          'dueDate',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'plotName',
+          'disease',
+          'title',
+          'category',
+          'dueDate',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.plotName is string
+        && data.plotName.size() <= 80
+        && data.disease is string
+        && data.disease.size() <= 160
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.category is string
+        && data.category in ['organic', 'chemical', 'scouting', 'pruning']
+        && data.dueDate is string
+        && data.dueDate.size() <= 20
+        && data.status is string
+        && data.status in ['pending', 'done']
+        && data.notes is string
+        && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(taskId)
+        && isVerified()
+        && isValidTreatmentTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidTreatmentTask(incoming())
+        && isValidId(taskId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'plotName',
+          'dueDate',
+          'status',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(taskId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

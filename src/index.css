@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --canvas: #f5f7f5;
+  --surface: #ffffff;
+  --surface-muted: #edf2ed;
+  --border: #d8e2d8;
+  --ink: #142217;
+  --ink-muted: #4b5d4e;
+  --accent: #1e6b34;
+  --accent-hover: #155226;
+  --accent-soft: #e6f2e9;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --crimson: #b91c1c;
+  --crimson-soft: #fee2e2;
+  --chart-tick: #4b5d4e;
+}
+
+.dark {
+  --canvas: #0f1611;
+  --surface: #17211a;
+  --surface-muted: #1f2d23;
+  --border: #2c3e31;
+  --ink: #eef4ef;
+  --ink-muted: #a6b8a9;
+  --accent: #4aa962;
+  --accent-hover: #3c8e51;
+  --accent-soft: #1a3322;
+  --amber: #f59e0b;
+  --amber-soft: #3a2a0b;
+  --crimson: #f87171;
+  --crimson-soft: #3d1818;
+  --chart-tick: #a6b8a9;
+  color-scheme: dark;
+}
+
+.sunlight {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f0f2f0;
+  --border: #111812;
+  --ink: #000000;
+  --ink-muted: #1f2920;
+  --accent: #0f4f20;
+  --accent-hover: #083314;
+  --accent-soft: #d9f2de;
+  --amber: #8a3a00;
+  --amber-soft: #ffe8a3;
+  --crimson: #8f0e0e;
+  --crimson-soft: #ffd6d6;
+  --chart-tick: #000000;
+  font-size: 112.5%;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-smooth {
+  animation: spinSlow 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-smooth {
+    animation: none;
+  }
+}
+
+@media print {
+  header,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  section {
+    box-shadow: none !important;
+    border-color: #cccccc !important;
+    break-inside: avoid;
+  }
+}
